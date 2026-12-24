@@ -1,62 +1,102 @@
 # raspberry-pi-shellinabox
-Access to ssh terminal on Raspberry pi through web url
-Instead of using ssh terminal on putty or powershell to access Raspberry pi, we have another way to control Raspberry pi as a ssh terminal but through a browser.
 
-Whereever you have have a laptop or mobile device which can run a browser and connected to Raspberry pi, you can easily control it through the web browser.
+Access a Raspberry Pi terminal from a web browser, using
+[Shell In A Box](https://github.com/shellinabox/shellinabox) — a web-based
+AJAX terminal emulator.
 
-Shellinabox (or Shell in a box) is a web based AJAX terminal emulator to enable remotely control a Linux Server.
+Instead of opening an SSH client such as PuTTY or PowerShell, you can control
+the Pi from any laptop or mobile device that has a browser and can reach the
+Pi on your network.
 
-## 1. Install shellinabox on Raspberry pi
+> **Security warning:** Shell In A Box gives anyone who can sign in a full
+> shell on your Pi. Keep it on your local network or behind a VPN. Never
+> port-forward it to the public internet, use a strong unique password for
+> the Pi account, and prefer SSH with key authentication where possible.
+
+## 1. Install Shell In A Box
+
+On Raspberry Pi OS (Bookworm or later):
 
 ```bash
 sudo apt update
-sudo apt-cache search shellinabox
-sudo apt install openssl shellinabox
+sudo apt install shellinabox
 ```
-## 2. Enable ssl connection by installing openssl
-```bash
-sudo apt-get install libssl0.9.8 libpam0g openssl
-```
-Once both shellinabox and openssl were installed, a self certificate will be generated and used to encrypt the https connection.
 
-Cert file can be found unber directory "/var/lib/shellinabox/certificate.pem"
-## 3. Edit configuration
-Actually, all of configuration I leave it default. Pay attention that the listening port is 4200
+The package pulls in OpenSSL and generates a self-signed certificate at
+`/var/lib/shellinabox/certificate.pem`, which encrypts the HTTPS connection.
+Because the certificate is self-signed, your browser will warn about it the
+first time you connect — that is expected on a local network.
+
+> Older guides told you to install `libssl0.9.8` separately. That package is
+> long obsolete; do not install it on a current Raspberry Pi OS.
+
+## 2. Enable and start the service
+
 ```bash
-vi /etc/default/shellinabox
+sudo systemctl enable --now shellinabox
+sudo systemctl status shellinabox
 ```
+
+## 3. Configuration (optional)
+
+The defaults work for most people. The listening port is **4200**. To change
+settings, edit `/etc/default/shellinabox`:
+
+```bash
+sudo nano /etc/default/shellinabox
 ```
+
+```ini
 # Should shellinaboxd start automatically
 SHELLINABOX_DAEMON_START=1
 
-# TCP port that shellinboxd's webserver listens on
+# TCP port that shellinaboxd's web server listens on
 SHELLINABOX_PORT=4200
 
-# Parameters that are managed by the system and usually should not need
-# changing:
-# SHELLINABOX_DATADIR=/var/lib/shellinabox
-# SHELLINABOX_USER=shellinabox
-# SHELLINABOX_GROUP=shellinabox
-
-# Any optional arguments (e.g. extra service definitions).  Make sure
-# that that argument is quoted.
-#
-#   Beeps are disabled because of reports of the VLC plugin crashing
-#   Firefox on Linux/x86_64.
+# Any optional arguments (e.g. extra service definitions). Make sure that
+# argument is quoted.
 SHELLINABOX_ARGS="--no-beep"
 ```
-## 4. Running
-Access shellinabox by https url.
-Open browser and browse to url "https://\<raspberry pi IP address\>:4200".
 
-Accept the certificate from shellinabox on raspberry pi.
-  
-![plot](./raspberry-pi-shellinabox-https-accept.png)
+Restart the service after changing the configuration:
 
-Login by user name and password on your raspberry pi or the one you set in the configuration file in step 3
+```bash
+sudo systemctl restart shellinabox
+```
 
-![plot](./raspberry-pi-shellinabox-log-in.png)
+## 4. Connect
 
-Tada 🎉🎉, let enjoy
+Find the Pi's IP address (`hostname -I` on the Pi), then open in your
+browser:
 
-![plot](./raspberry-pi-shellinabox-logged-in.png)
+```text
+https://<raspberry-pi-IP-address>:4200
+```
+
+Accept the self-signed certificate warning:
+
+![Accepting the HTTPS certificate](./raspberry-pi-shellinabox-https-accept.png)
+
+Sign in with your Raspberry Pi username and password:
+
+![Signing in](./raspberry-pi-shellinabox-log-in.png)
+
+You now have a terminal in the browser. 🎉
+
+![Logged in](./raspberry-pi-shellinabox-logged-in.png)
+
+## Troubleshooting
+
+- **Page does not load:** check the service is running
+  (`systemctl status shellinabox`) and that you used `https://`, not
+  `http://`, with port `4200`.
+- **Certificate warning every time:** expected with a self-signed
+  certificate. For a warning-free setup on your own domain, put Shell In A
+  Box behind a reverse proxy with a real certificate, or use a VPN.
+- **Login fails:** Shell In A Box authenticates against the Pi's system
+  accounts. Make sure the account has a password set (`passwd`) and is not
+  locked.
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
